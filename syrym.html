@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b4532a">
+<title>Сырым ауданының тарихи орындары</title>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+  :root{
+    --bg:#fbf7ef; --panel:#fffdf8; --ink:#2a2118; --muted:#7a6a58;
+    --accent:#b4532a; --accent2:#1f6f78; --line:#e6dccb; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;overscroll-behavior:none}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);
+       -webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+  button{font:inherit;touch-action:manipulation}
+  .app{display:grid;grid-template-columns:340px 1fr;height:100vh;height:100dvh}
+  aside{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .handle{display:none}
+  .head{padding:18px 18px 12px}
+  .head h1{font-size:19px;margin:0 0 4px;line-height:1.25}
+  .head p{margin:0;color:var(--muted);font-size:13px}
+  .lang{display:flex;gap:4px;float:right;margin-left:8px}
+  .lang button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;color:var(--muted)}
+  .lang button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .crumb{display:flex;align-items:center;gap:10px;margin:0 18px 10px}
+  .crumb button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font-size:13px;cursor:pointer;white-space:nowrap}
+  .crumb button:hover{background:#f4ecdd}
+  .crumb b{font-size:15px;line-height:1.2}
+  .tour{margin:0 18px 12px;padding:11px 14px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-size:14px;font-weight:600;cursor:pointer}
+  .tour:hover{filter:brightness(1.08)}
+  .tour.on{background:var(--accent2)}
+  .list{overflow:auto;-webkit-overflow-scrolling:touch;padding:0 10px 14px;flex:1;min-height:0}
+  .item{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:1px solid transparent;background:none;border-radius:var(--radius);padding:10px;cursor:pointer;color:inherit}
+  .item:hover{background:#f4ecdd}
+  .item.active{background:#f4e3d6;border-color:#e3b9a1}
+  .num{flex:0 0 28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center;margin-top:1px}
+  .item.dist .num{background:var(--accent2)}
+  .item b{display:block;font-size:14.5px;line-height:1.3}
+  .item small{color:var(--muted);font-size:12px}
+  .note{margin:8px 8px 0;padding:10px 12px;border-radius:10px;background:#fff3cf;border:1px solid #ecd48a;font-size:12.5px;line-height:1.45;color:#7a5b00}
+
+  #map{position:relative;min-height:0}
+  #map .maplibregl-canvas{outline:none}
+
+  /* маркеры: внешний div двигает MapLibre, внутри — анимации */
+  .mk{width:34px;height:34px;cursor:pointer}
+  .bob{width:100%;height:100%}
+  .pin{width:100%;height:100%;border-radius:50% 50% 50% 0;background:var(--accent);transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.35);display:grid;place-items:center;transition:background .2s}
+  .pin span{transform:rotate(45deg);color:#fff;font-weight:700;font-size:13px}
+  .mk.d .pin{background:var(--accent2)}
+  .mk.active .pin{background:#2a2118}
+  .mk.active .bob{animation:bounce .9s ease-out}
+  @keyframes bounce{0%{transform:translateY(-26px)}55%{transform:translateY(0)}75%{transform:translateY(-8px)}100%{transform:translateY(0)}}
+  @media (pointer:coarse){.mk{width:42px;height:42px}.pin span{font-size:15px}}
+
+  .card{position:absolute;right:16px;top:16px;bottom:16px;width:360px;max-width:calc(100% - 32px);background:var(--panel);border-radius:18px;box-shadow:0 10px 40px rgba(40,25,10,.28);overflow:auto;-webkit-overflow-scrolling:touch;transform:translateX(120%);transition:transform .5s cubic-bezier(.2,.8,.2,1);z-index:5}
+  .card.open{transform:none}
+  .card .close{position:absolute;right:10px;top:10px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.94);font-size:22px;cursor:pointer;z-index:2;box-shadow:0 1px 6px rgba(0,0,0,.25)}
+  .media{height:210px;background:linear-gradient(135deg,#d9c3a3,#b4532a);display:grid;place-items:center;color:#fff}
+  .media img{width:100%;height:100%;object-fit:cover}
+  .media model-viewer{width:100%;height:100%;background:#efe5d3}
+  .media .ph{font-size:56px}
+  .body{padding:16px 18px 20px}
+  .tag{display:inline-block;background:#f4e3d6;color:var(--accent);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600}
+  .body h2{margin:10px 0 2px;font-size:21px;line-height:1.25}
+  .years{color:var(--muted);font-size:14px;margin-bottom:10px}
+  .body p{line-height:1.55;font-size:15px;margin:0 0 10px}
+  .warn{background:#fff3cf;border:1px solid #ecd48a;border-radius:10px;padding:8px 10px;font-size:12.5px;color:#7a5b00}
+  .nav{display:flex;gap:8px;margin-top:14px}
+  .nav button{flex:1;padding:12px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:14px}
+  .nav button:hover{background:#f4ecdd}
+
+  .spin{position:absolute;left:16px;bottom:30px;z-index:4;display:flex;gap:8px}
+  .spin button{border:0;background:rgba(255,255,255,.96);padding:10px 14px;border-radius:10px;font-size:13px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+  .spin button.on{background:var(--accent2);color:#fff}
+  #toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:7;background:#2a2118;color:#fff;border-radius:12px;padding:8px 10px 8px 14px;display:flex;gap:10px;align-items:center;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.35);max-width:calc(100% - 100px)}
+  #toast[hidden]{display:none}
+  #toast code{font-family:ui-monospace,Menlo,Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #toast button{border:0;border-radius:8px;padding:7px 10px;background:#fff;color:#2a2118;font-size:12px;cursor:pointer;font-weight:600}
+  .nowebgl{padding:40px;text-align:center;color:var(--muted)}
+
+  /* ===== смартфон ===== */
+  @media (max-width:820px){
+    .app{display:block;position:relative}
+    #map{position:absolute;inset:0}
+    aside{position:absolute;left:0;right:0;bottom:0;z-index:6;height:44dvh;border:0;border-radius:20px 20px 0 0;
+          box-shadow:0 -6px 24px rgba(40,25,10,.22);transition:height .3s ease,transform .35s ease;
+          padding-bottom:env(safe-area-inset-bottom)}
+    aside.min{height:calc(92px + env(safe-area-inset-bottom))}
+    aside.max{height:82dvh}
+    .handle{display:block;flex:0 0 auto;width:100%;height:26px;border:0;background:none;cursor:pointer;position:relative}
+    .handle::after{content:"";position:absolute;left:50%;top:10px;width:42px;height:5px;margin-left:-21px;border-radius:3px;background:#d7c9b2}
+    .head{padding:0 16px 8px}
+    .head h1{font-size:16px;margin:0}
+    .head h1 br{display:none}
+    .head p{display:none}
+    .crumb{margin:0 12px 8px}
+    .tour{margin:0 12px 8px}
+    .list{padding:0 6px 10px}
+    .item{padding:12px 10px;min-height:56px}
+    body.card-open aside{transform:translateY(110%)}
+    .card{left:0;right:0;top:auto;bottom:0;width:auto;max-width:none;height:62dvh;border-radius:20px 20px 0 0;
+          transform:translateY(110%);transition:transform .45s cubic-bezier(.2,.8,.2,1);padding-bottom:env(safe-area-inset-bottom)}
+    .card.open{transform:none}
+    .media{height:150px}
+    .body{padding:14px 16px 24px}
+    .body h2{font-size:19px}
+    .spin{left:auto;right:12px;bottom:auto;top:calc(12px + env(safe-area-inset-top));flex-direction:column;align-items:flex-end}
+    #toast{top:calc(12px + env(safe-area-inset-top))}
+  }
+  @media (prefers-reduced-motion:reduce){.card,aside{transition:none}.mk.active .bob{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside id="side">
+    <button class="handle" id="handle" aria-label="Тізім / Список"></button>
+    <div class="head">
+      <div class="lang"><button data-lang="kk">ҚАЗ</button><button data-lang="ru">РУС</button></div>
+      <h1 id="hTitle">Сырым ауданының<br>тарихи орындары</h1>
+      <p id="hSub"></p>
+    </div>
+    <div class="crumb" id="crumb" hidden><button id="backBtn"></button><b id="crumbName"></b></div>
+    <button class="tour" id="tourBtn"></button>
+    <div class="list" id="list"></div>
+  </aside>
+  <div id="map">
+    <div class="spin">
+      <button id="orbitBtn">⟳</button>
+      <button id="resetBtn">⌂</button>
+      <button id="pickBtn">📍</button>
+    </div>
+    <div id="toast" hidden><code id="toastTxt"></code><button id="copyBtn"></button></div>
+    <div class="card" id="card" aria-live="polite">
+      <button class="close" id="closeBtn" aria-label="×">×</button>
+      <div class="media" id="media"></div>
+      <div class="body">
+        <span class="tag" id="cType"></span>
+        <h2 id="cTitle"></h2>
+        <div class="years" id="cYears"></div>
+        <p id="cDesc"></p>
+        <div class="warn" id="cWarn" hidden></div>
+        <div class="nav"><button id="prevBtn"></button><button id="nextBtn"></button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="data.js" onerror="void 0"></script>
+<script>
+/* ============================================================
+   ДЕРЕКТЕР / ДАННЫЕ. Редактируйте только этот блок.
+   lng, lat — координаты (долгота, широта). Проще всего: кнопка 📍
+              на карте → нажмите точку → «Копировать».
+   approx   — true, если координаты пока приблизительные.
+   district — id округа из DISTRICTS.
+   photo / model — путь к фото / 3D-модели .glb (необязательно).
+   ============================================================ */
+const DEFAULT_DISTRICTS = [
+  // список сельских округов — по данным Википедии, проверьте актуальность
+  {id:"zhympity",  ru:"Жымпитинский",    kk:"Жымпиты",     lng:52.5950, lat:50.2536, approx:false},
+  {id:"algabas",   ru:"Алгабасский",     kk:"Алғабас",     lng:52.9500, lat:50.4000, approx:true},
+  {id:"araltobe",  ru:"Аралтобинский",   kk:"Аралтөбе",    lng:52.2000, lat:50.4500, approx:true},
+  {id:"bulan",     ru:"Буланский",       kk:"Бұлан",       lng:52.3500, lat:49.9500, approx:true},
+  {id:"buldurty",  ru:"Булдуртинский",   kk:"Бұлдырты",    lng:52.7500, lat:49.9500, approx:true},
+  {id:"eltai",     ru:"Елтайский",       kk:"Елтай",       lng:52.4500, lat:50.6500, approx:true},
+  {id:"zhetikol",  ru:"Жетыкольский",    kk:"Жетікөл",     lng:53.0500, lat:50.1000, approx:true},
+  {id:"zhosaly",   ru:"Жосалинский",     kk:"Жосалы",      lng:52.0500, lat:50.1500, approx:true},
+  {id:"kosoba",    ru:"Кособинский",     kk:"Қособа",      lng:52.7000, lat:50.5500, approx:true},
+  {id:"saroi",     ru:"Саройский",       kk:"Сарой",       lng:52.1500, lat:49.8500, approx:true},
+  {id:"taldybulak",ru:"Талдыбулакский",  kk:"Талдыбұлақ",  lng:52.9000, lat:49.8000, approx:true},
+  {id:"sholakankaty",ru:"Шолаканкатынский",kk:"Шолақаңқаты",lng:53.1500, lat:50.3500, approx:true}
+];
+
+const DEFAULT_PLACES = [
+  {
+    id:"alash-house", district:"zhympity", title:"Дом-штаб Алаш Орды", type:"Музей / здание",
+    years:"Здание 1870 г.; 1918–1920 гг.",
+    desc:"В этом доме на улице С. Датова работало правительство Западного отделения Алаш Орды, которое возглавлял Жаханша Досмухамедов. Здание отреставрировано, сегодня здесь музей. Жымпиты называют столицей Западной Алаш Орды.",
+    lng:52.5960, lat:50.2540, approx:true, photo:"", model:""
+  },
+  {
+    id:"syrym-museum", district:"zhympity", title:"Историко-краеведческий музей имени Сырыма Датова", type:"Музей",
+    years:"Жымпиты",
+    desc:"Музей хранит книги, документальные материалы и экспонаты о народно-освободительном движении под предводительством батыра Сырыма Датова, а также о Жаханше Досмухамедове и деятелях Алаш.",
+    lng:52.5935, lat:50.2530, approx:true, photo:"", model:""
+  },
+  {
+    id:"alash-memorial", district:"zhympity", title:"Мемориал алашординцев", type:"Мемориал",
+    years:"Сквер в центре Жымпиты",
+    desc:"На плитах мемориала в сквере в центре посёлка увековечены более двухсот имён алашординцев.",
+    lng:52.5950, lat:50.2536, approx:true, photo:"", model:""
+  },
+  {
+    id:"alash-park", district:"zhympity", title:"Парк Алаша", type:"Парк / памятник",
+    years:"Жымпиты",
+    desc:"В парке установлен памятник алашординцам.",
+    lng:52.5975, lat:50.2527, approx:true, photo:"", model:""
+  },
+  {
+    id:"school-dosmukhamedov", district:"zhympity", title:"Школа имени Жаханши Досмухамедова", type:"Школа / музей",
+    years:"Өлеңті",
+    desc:"В школе открыт музей из девяти разделов с реликвиями деятелей Алашорды, перед школой установлен бюст Жаханши Досмухамедова. Есть отдельные разделы о Сырыме Датове и Жаханше Досмухамедове.",
+    lng:52.5880, lat:50.2575, approx:true, photo:"", model:""
+  },
+  {
+    id:"syrym-memorial-complex", district:"zhympity", title:"Мемориальный комплекс Сырыма Датова", type:"Мемориал",
+    years:"Построен в 2007 г.",
+    desc:"Комплекс на 89-м километре трассы Самара — Шымкент построен, чтобы на родине батыра установить капсулу с землёй из Узбекистана, где по результатам научной экспедиции было установлено место его захоронения.",
+    lng:52.6400, lat:50.3000, approx:true, photo:"", model:""
+  },
+  {
+    id:"bulduty", district:"buldurty", title:"Село Булдурты — родина Жаханши Досмухамедова", type:"Историческое место",
+    years:"1885 г. — год рождения",
+    desc:"Юрист и блестящий оратор Жаханша Досмухамедов, председатель Западной Алаш Орды, родился в 1885 году вблизи села Булдурты Сырымского района.",
+    lng:52.7500, lat:49.9500, approx:true, photo:"", model:""
+  }
+];
+
+/* Если рядом лежит data.js из редактора — берём данные из него. */
+const DISTRICTS = (window.SYRYM_DATA && window.SYRYM_DATA.districts) || DEFAULT_DISTRICTS;
+const PLACES = (window.SYRYM_DATA && window.SYRYM_DATA.places) || DEFAULT_PLACES;
+
+/* ===== Қазақша аударма (id бойынша) ===== */
+const KK = {
+  "alash-house":{
+    title:"Алашорда штаб-үйі", type:"Мұражай / ғимарат",
+    years:"Ғимарат 1870 ж.; 1918–1920 жж.",
+    desc:"Осы үйде, С. Датов көшесінде, Жаһанша Досмұхамедов басқарған Алашорданың Батыс бөлімшесінің үкіметі жұмыс істеді. Ғимарат қалпына келтірілген, қазір мұнда мұражай орналасқан. Жымпиты Батыс Алашорданың астанасы деп аталады."
+  },
+  "syrym-museum":{
+    title:"Сырым Датов атындағы тарихи-өлкетану мұражайы", type:"Мұражай",
+    years:"Жымпиты",
+    desc:"Мұражайда Сырым Датұлы батыр бастаған ұлт-азаттық қозғалысқа, сондай-ақ Жаһанша Досмұхамедов пен Алаш қайраткерлеріне арналған кітаптар, құжаттар мен жәдігерлер сақталған."
+  },
+  "alash-memorial":{
+    title:"Алашордашылар мемориалы", type:"Мемориал",
+    years:"Жымпиты орталығындағы скверде",
+    desc:"Кент орталығындағы скверде мемориал тақталарына екі жүзден астам алашордашының аты мәңгілікке жазылған."
+  },
+  "alash-park":{
+    title:"Алаш саябағы", type:"Саябақ / ескерткіш",
+    years:"Жымпиты",
+    desc:"Саябақта алашордашыларға арналған ескерткіш орнатылған."
+  },
+  "school-dosmukhamedov":{
+    title:"Жаһанша Досмұхамедов атындағы мектеп", type:"Мектеп / мұражай",
+    years:"Өлеңті ауылы",
+    desc:"Мектепте Алашорда қайраткерлерінің жәдігерлері қойылған тоғыз бөлімнен тұратын мұражай ашылған, мектеп алдына Жаһанша Досмұхамедовтың бюсті орнатылған. Сырым Датұлы мен Жаһанша Досмұхамедовқа арналған бөлек бөлімдер бар."
+  },
+  "syrym-memorial-complex":{
+    title:"Сырым Датұлы мемориалдық кешені", type:"Мемориал",
+    years:"2007 жылы салынған",
+    desc:"Самара — Шымкент тас жолының 89-шы шақырымындағы кешен батырдың туған жеріне Өзбекстаннан әкелінген топырағы бар капсуланы орнату үшін салынды. Ғылыми экспедиция нәтижесінде батырдың жерленген орны сол жерде анықталған."
+  },
+  "bulduty":{
+    title:"Бұлдырты ауылы — Жаһанша Досмұхамедовтың туған жері", type:"Тарихи орын",
+    years:"1885 ж. — туған жылы",
+    desc:"Заңгер, шебер шешен, Батыс Алашорда басшысы Жаһанша Досмұхамедов 1885 жылы Сырым ауданындағы Бұлдырты ауылының маңында дүниеге келген."
+  }
+};
+
+const STR = {
+  kk:{
+    title:"Сырым ауданының тарихи орындары",
+    h1:"Сырым ауданының <br>тарихи орындары",
+    sub:"Алдымен ауылдық округті таңдаңыз, содан кейін оның ішіндегі тарихи орынды.",
+    okrug:"ауылдық округ", places:"Орын",
+    tourD:"▶ Барлық округті аралау", tourP:"▶ Округтегі орындарды аралау", tourStop:"■ Аралауды тоқтату",
+    back:"← Барлық округтер",
+    empty:"Бұл округке әзірге орын қосылмаған. Орындарды файлдағы PLACES тізіміне қосыңыз.",
+    approxNote:"≈ белгісі бар округтердің координаттары шамамен. Дәл координатты алу үшін картадағы «📍» батырмасын басып, нүктені таңдаңыз.",
+    orbit:"⟳ Айналу", orbitTip:"Камераны айналдыру", reset:"⌂ Аудан", resetTip:"Бүкіл ауданды көрсету",
+    pickTip:"Координатты анықтау: картадан нүктені таңдаңыз",
+    copy:"Көшіру", copied:"Көшірілді ✓", handle:"Тізімді жылжыту",
+    close:"Жабу", prev:"← Артқа", next:"Алға →",
+    warn:"Картадағы орналасуы шамамен — координаттарды файлда нақтылаңыз.",
+    noLib:"Карта кітапханасы жүктелмеді (unpkg.com). Интернетті тексеріңіз немесе файлды әдеттегі браузерде ашыңыз.",
+    noGL:"3D-карта үшін WebGL қолдайтын браузер қажет.",
+    fail:"Картаны іске қосу мүмкін болмады: "
+  },
+  ru:{
+    title:"Исторические места Сырымского района",
+    h1:"Исторические места <br>Сырымского района",
+    sub:"Сначала выберите сельский округ, затем — историческое место в нём.",
+    okrug:"сельский округ", places:"Мест",
+    tourD:"▶ Облёт всех округов", tourP:"▶ Облёт мест округа", tourStop:"■ Остановить облёт",
+    back:"← Все округа",
+    empty:"В этот округ пока не добавлены места. Добавьте их в список PLACES в файле.",
+    approxNote:"Для округов с ≈ координаты приблизительные. Чтобы получить точные, нажмите «📍» на карте и выберите точку.",
+    orbit:"⟳ Вращение", orbitTip:"Вращение камеры", reset:"⌂ Район", resetTip:"Показать весь район",
+    pickTip:"Определить координаты: нажмите точку на карте",
+    copy:"Копировать", copied:"Скопировано ✓", handle:"Сдвинуть список",
+    close:"Закрыть", prev:"← Назад", next:"Далее →",
+    warn:"Расположение на карте приблизительное — уточните координаты в файле.",
+    noLib:"Не загрузилась библиотека карты (unpkg.com). Проверьте интернет или откройте файл в обычном браузере.",
+    noGL:"Для 3D-карты нужен браузер с поддержкой WebGL.",
+    fail:"Не удалось запустить карту: "
+  }
+};
+
+/* ===================== ЛОГИКА ===================== */
+const $ = id => document.getElementById(id);
+const mobileMQ = window.matchMedia("(max-width:820px)");
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+let lang = "kk";
+try{ const s = localStorage.getItem("syrym-lang"); if(s==="kk"||s==="ru") lang = s; }catch(e){}
+const t = k => STR[lang][k];
+const L = p => {
+  if(lang!=="kk") return p;
+  const o={...p}, src={...(KK[p.id]||{}), ...(p.kk||{})};
+  for(const k in src) if(src[k]) o[k]=src[k];
+  return o;
+};
+const dName = d => (lang==="kk" && d.kk) ? d.kk : (d.ru || d.kk || "—");
+const placesOf = di => PLACES.map((p,i)=>i).filter(i=>PLACES[i].district===DISTRICTS[di].id);
+
+let map, dMarkers=[], pMarkers=[];
+let level="districts", curD=null, curP=null;
+let orbitOn=true, orbitRAF=0, flyToken=0;
+let touring=false, tourTimer=0, pickMode=false, lastListKey="";
+
+/* ---------- язык ---------- */
+function updateTourBtn(){
+  const b=$("tourBtn");
+  b.textContent = touring ? t("tourStop") : (level==="districts" ? t("tourD") : t("tourP"));
+  b.classList.toggle("on", touring);
+  b.hidden = (level==="district" && placesOf(curD).length===0);
+}
+function renderList(){
+  const box=$("list"), key=level+":"+curD, keep = key===lastListKey ? box.scrollTop : 0;
+  lastListKey=key; box.innerHTML="";
+  if(level==="districts"){
+    $("crumb").hidden=true;
+    let anyApprox=false;
+    DISTRICTS.forEach((d,i)=>{
+      if(d.approx) anyApprox=true;
+      const b=document.createElement("button");
+      b.className="item dist"+(i===curD?" active":""); b.dataset.i=i;
+      b.innerHTML=`<div class="num">${i+1}</div><div><b>${dName(d)}</b><small>${t("okrug")} · ${t("places")}: ${placesOf(i).length}${d.approx?" · ≈":""}</small></div>`;
+      b.onclick=()=>{ stopTour(); selectDistrict(i); };
+      box.appendChild(b);
+    });
+    if(anyApprox){ const n=document.createElement("div"); n.className="note"; n.textContent=t("approxNote"); box.appendChild(n); }
+  } else {
+    $("crumb").hidden=false; $("backBtn").textContent=t("back"); $("crumbName").textContent=dName(DISTRICTS[curD]);
+    const idx=placesOf(curD);
+    if(!idx.length){ const n=document.createElement("div"); n.className="note"; n.textContent=t("empty"); box.appendChild(n); }
+    idx.forEach((pi,k)=>{
+      const p=L(PLACES[pi]), b=document.createElement("button");
+      b.className="item"+(pi===curP?" active":""); b.dataset.i=pi;
+      b.innerHTML=`<div class="num">${k+1}</div><div><b>${p.title}</b><small>${p.type}</small></div>`;
+      b.onclick=()=>{ stopTour(); selectPlace(pi); };
+      box.appendChild(b);
+    });
+  }
+  box.scrollTop=keep;
+  const act=box.querySelector(".item.active"); if(act) act.scrollIntoView({block:"nearest"});
+  updateTourBtn();
+}
+function applyLang(){
+  document.documentElement.lang=lang; document.title=t("title");
+  $("hTitle").innerHTML=t("h1"); $("hSub").textContent=t("sub");
+  $("orbitBtn").textContent=t("orbit"); $("orbitBtn").title=t("orbitTip");
+  $("resetBtn").textContent=t("reset"); $("resetBtn").title=t("resetTip");
+  $("pickBtn").title=t("pickTip"); $("copyBtn").textContent=t("copy");
+  $("handle").setAttribute("aria-label",t("handle"));
+  $("closeBtn").setAttribute("aria-label",t("close"));
+  $("prevBtn").textContent=t("prev"); $("nextBtn").textContent=t("next"); $("cWarn").textContent=t("warn");
+  document.querySelectorAll(".lang button").forEach(b=>b.classList.toggle("on", b.dataset.lang===lang));
+  renderList();
+  if(curP!==null) fillCard(L(PLACES[curP]));
+}
+function setLang(l){ lang=l; try{localStorage.setItem("syrym-lang",l);}catch(e){} applyLang(); }
+
+/* ---------- маркеры ---------- */
+function pin(label, cls, onclick){
+  const w=document.createElement("div"); w.className="mk "+cls;
+  w.innerHTML=`<div class="bob"><div class="pin"><span>${label}</span></div></div>`;
+  w.onclick=e=>{ e.stopPropagation(); onclick(); };
+  return w;
+}
+function clearMarkers(){ dMarkers.forEach(m=>m.mk.remove()); pMarkers.forEach(m=>m.mk.remove()); dMarkers=[]; pMarkers=[]; }
+function renderMarkers(){
+  clearMarkers();
+  if(level==="districts"){
+    DISTRICTS.forEach((d,i)=>{
+      const el=pin(i+1,"d",()=>{ stopTour(); selectDistrict(i); });
+      dMarkers.push({i, el, mk:new maplibregl.Marker({element:el,anchor:"bottom"}).setLngLat([d.lng,d.lat]).addTo(map)});
+    });
+  } else {
+    placesOf(curD).forEach((pi,k)=>{
+      const p=PLACES[pi], el=pin(k+1,"p",()=>{ stopTour(); selectPlace(pi); });
+      pMarkers.push({i:pi, el, mk:new maplibregl.Marker({element:el,anchor:"bottom"}).setLngLat([p.lng,p.lat]).addTo(map)});
+    });
+  }
+  markActive();
+}
+function markActive(){
+  dMarkers.forEach(m=>m.el.classList.toggle("active", m.i===curD));
+  pMarkers.forEach(m=>m.el.classList.toggle("active", m.i===curP));
+}
+
+/* ---------- камера ---------- */
+function viewOffset(cardOpen){
+  const h=map.getContainer().clientHeight;
+  if(mobileMQ.matches) return cardOpen ? [0,-Math.round(h*0.29)] : [0,-Math.round(h*0.2)];
+  return cardOpen ? [-170,0] : [0,0];
+}
+function startOrbit(){
+  stopOrbit(); let last=performance.now();
+  const step=tm=>{ const dt=Math.min(tm-last,50); last=tm; map.setBearing(map.getBearing()+dt*0.008); orbitRAF=requestAnimationFrame(step); };
+  orbitRAF=requestAnimationFrame(step);
+}
+function stopOrbit(){ if(orbitRAF){ cancelAnimationFrame(orbitRAF); orbitRAF=0; } }
+function userTouched(){ flyToken++; stopOrbit(); }
+function flyAndOrbit(opts, cardOpen, orbit=true){
+  stopOrbit(); const my=++flyToken;
+  map.flyTo({...opts, duration: reduceMotion?0:opts.duration, curve:1.6, essential:true, offset:viewOffset(cardOpen)});
+  map.once("moveend",()=>{ if(my===flyToken && orbit && orbitOn && !reduceMotion) startOrbit(); });
+}
+function setSheet(s){ const a=$("side"); a.classList.toggle("min",s==="min"); a.classList.toggle("max",s==="max"); }
+
+function overview(){
+  return {center:[52.62,50.2], zoom: mobileMQ.matches ? 8.4 : 9.3, pitch:40, bearing:-10, duration:2800};
+}
+function showDistricts(){
+  stopTour(); closeCardUI(); level="districts"; curD=null; curP=null;
+  renderMarkers(); renderList(); if(mobileMQ.matches) setSheet("mid");
+  flyAndOrbit(overview(), false, false);
+}
+function focusDistrict(){
+  const d=DISTRICTS[curD];
+  flyAndOrbit({center:[d.lng,d.lat], zoom:13.4, pitch:62, bearing:(map.getBearing()+50)%360, duration:3600}, false);
+}
+function selectDistrict(di){
+  closeCardUI(); level="district"; curD=di; curP=null;
+  renderMarkers(); renderList(); if(mobileMQ.matches) setSheet("mid");
+  focusDistrict();
+}
+function selectPlace(pi){
+  const raw=PLACES[pi], di=DISTRICTS.findIndex(d=>d.id===raw.district);
+  if(di>=0 && (level!=="district" || curD!==di)){ level="district"; curD=di; curP=pi; renderMarkers(); }
+  curP=pi; markActive(); renderList();
+  fillCard(L(raw)); $("card").classList.add("open"); document.body.classList.add("card-open");
+  flyAndOrbit({center:[raw.lng,raw.lat], zoom:17.2, pitch:72, bearing:(map.getBearing()+60)%360, duration:3200}, true);
+}
+function closeCardUI(){ $("card").classList.remove("open"); document.body.classList.remove("card-open"); }
+function onCardClose(){
+  stopTour(); closeCardUI(); curP=null; markActive(); renderList();
+  if(level==="district") focusDistrict();
+}
+function stepPlace(dir){
+  const idx=placesOf(curD); if(!idx.length) return;
+  const k=idx.indexOf(curP); selectPlace(idx[(k+dir+idx.length)%idx.length]);
+}
+
+/* ---------- облёт ---------- */
+function startTour(){
+  const mode=level, list = mode==="districts" ? DISTRICTS.map((_,i)=>i) : placesOf(curD);
+  if(!list.length) return;
+  touring=true; updateTourBtn(); let i=0;
+  const go=()=>{
+    if(!touring) return;
+    const idx=list[i%list.length]; i++;
+    if(mode==="districts") selectDistrict(idx); else selectPlace(idx);
+    tourTimer=setTimeout(go, mode==="districts" ? 8000 : 9500);
+  };
+  go();
+}
+function stopTour(){ touring=false; clearTimeout(tourTimer); updateTourBtn(); }
+
+/* ---------- карточка ---------- */
+function fillCard(p){
+  $("cType").textContent=p.type; $("cTitle").textContent=p.title;
+  $("cYears").textContent=p.years; $("cDesc").textContent=p.desc;
+  $("cWarn").hidden=!p.approx;
+  const m=$("media"); m.innerHTML="";
+  if(p.model){
+    loadModelViewer().then(()=>{
+      const mv=document.createElement("model-viewer");
+      mv.setAttribute("src",p.model); mv.setAttribute("auto-rotate",""); mv.setAttribute("camera-controls","");
+      mv.setAttribute("shadow-intensity","1"); m.appendChild(mv);
+    });
+  } else if(p.photo){
+    const img=new Image(); img.src=p.photo; img.alt=p.title; img.loading="lazy"; m.appendChild(img);
+  } else m.innerHTML='<div class="ph">🏛</div>';
+}
+let mvPromise;
+function loadModelViewer(){
+  if(mvPromise) return mvPromise;
+  mvPromise=new Promise(res=>{
+    const s=document.createElement("script"); s.type="module";
+    s.src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js";
+    s.onload=res; document.head.appendChild(s);
+  });
+  return mvPromise;
+}
+
+/* ---------- координаты по клику ---------- */
+function showToast(txt){
+  $("toastTxt").textContent=txt; $("toast").hidden=false; $("copyBtn").textContent=t("copy");
+}
+function copyText(txt){
+  const done=()=>{ $("copyBtn").textContent=t("copied"); };
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(done,fallback); } else fallback();
+  function fallback(){
+    try{ const ta=document.createElement("textarea"); ta.value=txt; ta.style.position="fixed"; ta.style.opacity="0";
+      document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); done(); }catch(e){}
+  }
+}
+
+/* ---------- запуск ---------- */
+function hasWebGL(){
+  try{ const c=document.createElement("canvas");
+    return !!(window.WebGLRenderingContext && (c.getContext("webgl2")||c.getContext("webgl"))); }catch(e){ return false; }
+}
+function init(){
+  const o=overview();
+  map=new maplibregl.Map({
+    container:"map",
+    style:"https://tiles.openfreemap.org/styles/liberty",
+    center:o.center, zoom:o.zoom, pitch:o.pitch, bearing:o.bearing,
+    maxPitch:80, attributionControl:{compact:true},
+    pixelRatio:Math.min(window.devicePixelRatio||1, mobileMQ.matches?1.75:2),
+    fadeDuration:mobileMQ.matches?0:300
+  });
+  map.addControl(new maplibregl.NavigationControl({visualizePitch:true}), "top-left");
+  ["mousedown","touchstart","wheel"].forEach(ev=>map.getCanvas().addEventListener(ev,userTouched,{passive:true}));
+  map.on("click",e=>{
+    if(!pickMode) return;
+    const txt=`lng:${e.lngLat.lng.toFixed(4)}, lat:${e.lngLat.lat.toFixed(4)}`;
+    showToast(txt);
+  });
+  renderMarkers();
+
+  $("closeBtn").onclick=onCardClose;
+  $("prevBtn").onclick=()=>{ stopTour(); stepPlace(-1); };
+  $("nextBtn").onclick=()=>{ stopTour(); stepPlace(1); };
+  $("backBtn").onclick=showDistricts;
+  $("resetBtn").onclick=showDistricts;
+  $("tourBtn").onclick=()=> touring ? stopTour() : startTour();
+  $("orbitBtn").onclick=()=>{
+    orbitOn=!orbitOn; $("orbitBtn").style.opacity=orbitOn?1:.55;
+    if(orbitOn && level==="district") startOrbit(); else stopOrbit();
+  };
+  $("pickBtn").onclick=()=>{
+    pickMode=!pickMode; $("pickBtn").classList.toggle("on",pickMode);
+    map.getCanvas().style.cursor=pickMode?"crosshair":""; if(!pickMode) $("toast").hidden=true;
+  };
+  $("copyBtn").onclick=()=>copyText($("toastTxt").textContent);
+
+  // шторка со списком на телефоне: средняя → большая → свёрнутая
+  $("handle").onclick=()=>{
+    const a=$("side"); if(a.classList.contains("min")) setSheet("mid");
+    else if(a.classList.contains("max")) setSheet("min"); else setSheet("max");
+  };
+  // свайп вниз закрывает карточку на телефоне
+  const card=$("card"); let sy=null;
+  card.addEventListener("touchstart",e=>{ sy = card.scrollTop<=0 ? e.touches[0].clientY : null; },{passive:true});
+  card.addEventListener("touchend",e=>{
+    if(sy!==null && mobileMQ.matches && e.changedTouches[0].clientY-sy>80) onCardClose(); sy=null;
+  },{passive:true});
+}
+
+document.querySelectorAll(".lang button").forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
+applyLang();
+if(typeof maplibregl==="undefined"){
+  $("map").innerHTML='<div class="nowebgl">'+t("noLib")+'</div>';
+} else if(!hasWebGL()){
+  $("map").innerHTML='<div class="nowebgl">'+t("noGL")+'</div>';
+} else {
+  try{ init(); }
+  catch(e){ console.error(e); $("map").innerHTML='<div class="nowebgl">'+t("fail")+e.message+'</div>'; }
+}
+</script>
+</body>
+</html>
