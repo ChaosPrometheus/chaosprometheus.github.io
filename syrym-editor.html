@@ -73,7 +73,8 @@
     <div class="top">
       <h1>Редактор карты района</h1>
       <div class="row">
-        <button class="btn main" id="dlBtn">⬇ Скачать data.js</button>
+        <button class="btn main" id="saveFileBtn">💾 Сохранить data.js</button>
+        <button class="btn" id="dlBtn">⬇ Скачать копию</button>
         <button class="btn" id="copyBtn">Копировать</button>
         <button class="btn" id="impBtn">Открыть файл…</button>
         <button class="btn danger" id="resetBtn">Сброс</button>
@@ -99,50 +100,8 @@
 <script>
 /* Начальные данные (те же, что в syrym-map.html). */
 const SEED = {
-  districts:[
-    {id:"zhympity",ru:"Жымпитинский",kk:"Жымпиты",lng:52.5950,lat:50.2536,approx:false},
-    {id:"algabas",ru:"Алгабасский",kk:"Алғабас",lng:52.95,lat:50.40,approx:true},
-    {id:"araltobe",ru:"Аралтобинский",kk:"Аралтөбе",lng:52.20,lat:50.45,approx:true},
-    {id:"bulan",ru:"Буланский",kk:"Бұлан",lng:52.35,lat:49.95,approx:true},
-    {id:"buldurty",ru:"Булдуртинский",kk:"Бұлдырты",lng:52.75,lat:49.95,approx:true},
-    {id:"eltai",ru:"Елтайский",kk:"Елтай",lng:52.45,lat:50.65,approx:true},
-    {id:"zhetikol",ru:"Жетыкольский",kk:"Жетікөл",lng:53.05,lat:50.10,approx:true},
-    {id:"zhosaly",ru:"Жосалинский",kk:"Жосалы",lng:52.05,lat:50.15,approx:true},
-    {id:"kosoba",ru:"Кособинский",kk:"Қособа",lng:52.70,lat:50.55,approx:true},
-    {id:"saroi",ru:"Саройский",kk:"Сарой",lng:52.15,lat:49.85,approx:true},
-    {id:"taldybulak",ru:"Талдыбулакский",kk:"Талдыбұлақ",lng:52.90,lat:49.80,approx:true},
-    {id:"sholakankaty",ru:"Шолаканкатынский",kk:"Шолақаңқаты",lng:53.15,lat:50.35,approx:true}
-  ],
-  places:[
-    {id:"alash-house",district:"zhympity",title:"Дом-штаб Алаш Орды",type:"Музей / здание",years:"Здание 1870 г.; 1918–1920 гг.",
-     desc:"В этом доме на улице С. Датова работало правительство Западного отделения Алаш Орды, которое возглавлял Жаханша Досмухамедов. Здание отреставрировано, сегодня здесь музей. Жымпиты называют столицей Западной Алаш Орды.",
-     lng:52.5960,lat:50.2540,approx:true,photo:"",model:"",
-     kk:{title:"Алашорда штаб-үйі",type:"Мұражай / ғимарат",years:"Ғимарат 1870 ж.; 1918–1920 жж.",desc:"Осы үйде, С. Датов көшесінде, Жаһанша Досмұхамедов басқарған Алашорданың Батыс бөлімшесінің үкіметі жұмыс істеді. Ғимарат қалпына келтірілген, қазір мұнда мұражай орналасқан. Жымпиты Батыс Алашорданың астанасы деп аталады."}},
-    {id:"syrym-museum",district:"zhympity",title:"Историко-краеведческий музей имени Сырыма Датова",type:"Музей",years:"Жымпиты",
-     desc:"Музей хранит книги, документальные материалы и экспонаты о народно-освободительном движении под предводительством батыра Сырыма Датова, а также о Жаханше Досмухамедове и деятелях Алаш.",
-     lng:52.5935,lat:50.2530,approx:true,photo:"",model:"",
-     kk:{title:"Сырым Датов атындағы тарихи-өлкетану мұражайы",type:"Мұражай",years:"Жымпиты",desc:"Мұражайда Сырым Датұлы батыр бастаған ұлт-азаттық қозғалысқа, сондай-ақ Жаһанша Досмұхамедов пен Алаш қайраткерлеріне арналған кітаптар, құжаттар мен жәдігерлер сақталған."}},
-    {id:"alash-memorial",district:"zhympity",title:"Мемориал алашординцев",type:"Мемориал",years:"Сквер в центре Жымпиты",
-     desc:"На плитах мемориала в сквере в центре посёлка увековечены более двухсот имён алашординцев.",
-     lng:52.5950,lat:50.2536,approx:true,photo:"",model:"",
-     kk:{title:"Алашордашылар мемориалы",type:"Мемориал",years:"Жымпиты орталығындағы скверде",desc:"Кент орталығындағы скверде мемориал тақталарына екі жүзден астам алашордашының аты мәңгілікке жазылған."}},
-    {id:"alash-park",district:"zhympity",title:"Парк Алаша",type:"Парк / памятник",years:"Жымпиты",
-     desc:"В парке установлен памятник алашординцам.",
-     lng:52.5975,lat:50.2527,approx:true,photo:"",model:"",
-     kk:{title:"Алаш саябағы",type:"Саябақ / ескерткіш",years:"Жымпиты",desc:"Саябақта алашордашыларға арналған ескерткіш орнатылған."}},
-    {id:"school-dosmukhamedov",district:"zhympity",title:"Школа имени Жаханши Досмухамедова",type:"Школа / музей",years:"Өлеңті",
-     desc:"В школе открыт музей из девяти разделов с реликвиями деятелей Алашорды, перед школой установлен бюст Жаханши Досмухамедова. Есть отдельные разделы о Сырыме Датове и Жаханше Досмухамедове.",
-     lng:52.5880,lat:50.2575,approx:true,photo:"",model:"",
-     kk:{title:"Жаһанша Досмұхамедов атындағы мектеп",type:"Мектеп / мұражай",years:"Өлеңті ауылы",desc:"Мектепте Алашорда қайраткерлерінің жәдігерлері қойылған тоғыз бөлімнен тұратын мұражай ашылған, мектеп алдына Жаһанша Досмұхамедовтың бюсті орнатылған. Сырым Датұлы мен Жаһанша Досмұхамедовқа арналған бөлек бөлімдер бар."}},
-    {id:"syrym-memorial-complex",district:"zhympity",title:"Мемориальный комплекс Сырыма Датова",type:"Мемориал",years:"Построен в 2007 г.",
-     desc:"Комплекс на 89-м километре трассы Самара — Шымкент построен, чтобы на родине батыра установить капсулу с землёй из Узбекистана, где по результатам научной экспедиции было установлено место его захоронения.",
-     lng:52.6400,lat:50.3000,approx:true,photo:"",model:"",
-     kk:{title:"Сырым Датұлы мемориалдық кешені",type:"Мемориал",years:"2007 жылы салынған",desc:"Самара — Шымкент тас жолының 89-шы шақырымындағы кешен батырдың туған жеріне Өзбекстаннан әкелінген топырағы бар капсуланы орнату үшін салынды. Ғылыми экспедиция нәтижесінде батырдың жерленген орны сол жерде анықталған."}},
-    {id:"bulduty",district:"buldurty",title:"Село Булдурты — родина Жаханши Досмухамедова",type:"Историческое место",years:"1885 г. — год рождения",
-     desc:"Юрист и блестящий оратор Жаханша Досмухамедов, председатель Западной Алаш Орды, родился в 1885 году вблизи села Булдурты Сырымского района.",
-     lng:52.7500,lat:49.9500,approx:true,photo:"",model:"",
-     kk:{title:"Бұлдырты ауылы — Жаһанша Досмұхамедовтың туған жері",type:"Тарихи орын",years:"1885 ж. — туған жылы",desc:"Заңгер, шебер шешен, Батыс Алашорда басшысы Жаһанша Досмұхамедов 1885 жылы Сырым ауданындағы Бұлдырты ауылының маңында дүниеге келген."}}
-  ]
+  districts:[],
+  places:[]
 };
 
 const KEY="syrym-editor-data-v1";
@@ -209,7 +168,7 @@ function renderForm(){
   const f=$("form"); f.innerHTML="";
   const o=cur();
   if(!o){
-    f.append(el("div","hint","Выберите элемент в списке или на карте — или добавьте новый.\n\n1) Выберите округ или место.\n2) Перетащите его метку на нужное место на карте (спутник 🛰 помогает найти здание) или нажмите «📍 Поставить точку» и затем щёлкните по карте.\n3) Заполните названия и описание на русском и казахском.\n4) Нажмите «Скачать data.js» и положите файл рядом с syrym-map.html."));
+    f.append(el("div","hint","Выберите элемент в списке или на карте — или добавьте новый.\n\n1) Выберите округ или место.\n2) Перетащите его метку на нужное место на карте (спутник 🛰 помогает найти здание) или нажмите «📍 Поставить точку» и затем щёлкните по карте.\n3) Заполните названия и описание на русском и казахском.\n4) Нажмите «Сохранить data.js» и выберите файл data.js рядом с syrym.html. Если прямое сохранение не поддерживается, скачайте файл и замените им старый."));
     f.firstChild.style.whiteSpace="pre-line"; return;
   }
   if(tab==="d"){
@@ -326,6 +285,32 @@ function removeSel(){
 function exportText(){
   return "window.SYRYM_DATA = "+JSON.stringify(data,null,2)+";\n";
 }
+async function saveToFile(){
+  const text=exportText();
+  // Современные браузеры позволяют записать данные прямо в выбранный data.js.
+  if(window.showSaveFilePicker){
+    try{
+      const handle=await window.showSaveFilePicker({
+        suggestedName:"data.js",
+        types:[{description:"JavaScript data file",accept:{"text/javascript":[".js"]}}]
+      });
+      const writable=await handle.createWritable();
+      await writable.write(text);
+      await writable.close();
+      banner("Готово! Изменения записаны в выбранный data.js.",6000);
+      return;
+    }catch(e){
+      if(e.name==="AbortError") return;
+      console.error("Не удалось сохранить напрямую:",e);
+      banner("Прямое сохранение недоступно. Скачиваем файл вместо него.",5000);
+    }
+  }
+  // Резервный вариант для браузеров без File System Access API.
+  const blob=new Blob([text],{type:"text/javascript;charset=utf-8"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="data.js";
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  banner("Файл data.js скачан. Замени им старый data.js в папке проекта.",7000);
+}
 function download(){
   const blob=new Blob([exportText()],{type:"text/javascript;charset=utf-8"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="data.js";
@@ -387,6 +372,7 @@ $("satBtn").onclick=()=>{
 $("armBtn").onclick=()=>{ if(sel==null){ banner("Сначала выберите округ или место.",3000); return; } setArmed(!armed); };
 $("flyBtn").onclick=flyToSel;
 $("addBtn").onclick=addItem;
+$("saveFileBtn").onclick=saveToFile;
 $("dlBtn").onclick=download;
 $("copyBtn").onclick=copyAll;
 $("impBtn").onclick=()=>$("file").click();
